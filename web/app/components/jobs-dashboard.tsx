@@ -46,6 +46,16 @@ export default function JobsDashboard() {
 
   useEffect(() => {
     let cancelled = false;
+    apiRequest<Company[]>('/companies', token).then((companyRows) => {
+      if (!cancelled) setCompanies(companyRows);
+    }).catch((cause: unknown) => {
+      if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load companies.');
+    });
+    return () => { cancelled = true; };
+  }, [token, userId]);
+
+  useEffect(() => {
+    let cancelled = false;
     setBusy(true);
     setError('');
     const params = new URLSearchParams();
@@ -53,13 +63,9 @@ export default function JobsDashboard() {
     if (companyId) params.set('company_id', companyId);
     if (seniority) params.set('seniority', seniority);
     if (newToday) params.set('new_today', 'true');
-    Promise.all([
-      apiRequest<Job[]>(`/jobs${params.size ? `?${params.toString()}` : ''}`, token),
-      apiRequest<Company[]>('/companies', token),
-    ]).then(([jobRows, companyRows]) => {
+    apiRequest<Job[]>(`/jobs${params.size ? `?${params.toString()}` : ''}`, token).then((jobRows) => {
       if (!cancelled) {
         setJobs(jobRows);
-        setCompanies(companyRows);
         cacheJobPreviews(userId, jobRows);
       }
     }).catch((cause: unknown) => {

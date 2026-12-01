@@ -7,8 +7,8 @@ from threading import Lock
 from typing import Any, Protocol
 
 import httpx
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, load_only
 
 from app.core.config import settings
 from app.models.company import Company
@@ -178,9 +178,14 @@ def sync_company_jobs(
 ) -> int:
     snapshot = dedupe_snapshot(jobs)
     seen_at = datetime.now(timezone.utc)
+    snapshot_urls = [job.url for job in snapshot]
     existing = {
         job.url: job
-        for job in db.scalars(select(Job).where(Job.company_id == company.id)).all()
+        for job in db.scalars(
+            select(Job)
+            .options(load_only(Job.id, Job.url, Job.company_id))
+            .where(or_(Job.company_id == company.id, Job.url.in_(snapshot_urls)))
+        ).all()
     }
     new_count = 0
     new_jobs: list[Job] = []
@@ -206,23 +211,21 @@ def sync_company_jobs(
             "raw_payload": normalized.raw_payload,
         }
         if row is None:
-            row = db.scalar(select(Job).where(Job.url == normalized.url))
-            if row is not None and row.company_id != company.id:
-                raise CollectorError(
-                    f"job URL is already assigned to a different company: {normalized.url}"
-                )
-        if row is None:
             row = Job(**values)
             db.add(row)
             new_jobs.append(row)
             new_count += 1
-        else:
-            for field, value in values.items():
-                setattr(row, field, value)
+            continue
+        if row.company_id != company.id:
+            raise CollectorError(
+                f"job URL is already assigned to a different company: {normalized.url}"
+            )
+        for field, value in values.items():
+            setattr(row, field, value)
 
     seen_urls = {job.url for job in snapshot}
     for row in existing.values():
-        if row.url not in seen_urls:
+        if row.company_id == company.id and row.url not in seen_urls:
             row.is_active = False
 
     db.flush()
@@ -238,10 +241,17 @@ def sync_board_jobs(
 ) -> int:
     snapshot = dedupe_snapshot(jobs)
     seen_at = datetime.now(timezone.utc)
-    companies = db.scalars(select(Company)).all()
+    snapshot_urls = [job.url for job in snapshot]
+    companies = db.scalars(
+        select(Company).options(load_only(Company.id, Company.ats_type, Company.ats_slug))
+    ).all()
     existing = {
         job.url: job
-        for job in db.scalars(select(Job).where(Job.source == source)).all()
+        for job in db.scalars(
+            select(Job)
+            .options(load_only(Job.id, Job.url, Job.source, Job.company_id))
+            .where(or_(Job.source == source, Job.url.in_(snapshot_urls)))
+        ).all()
     }
     new_count = 0
     new_jobs: list[Job] = []
@@ -282,24 +292,22 @@ def sync_board_jobs(
             "raw_payload": normalized.raw_payload,
         }
         if row is None:
-            row = db.scalar(select(Job).where(Job.url == normalized.url))
-            if row is not None and row.source != source:
-                raise CollectorError(
-                    f"job URL is already assigned to a different source: {normalized.url}"
-                )
-        if row is None:
             row = Job(**values)
             db.add(row)
             new_jobs.append(row)
             new_count += 1
-        else:
-            for field, value in values.items():
-                setattr(row, field, value)
+            continue
+        if row.source != source:
+            raise CollectorError(
+                f"job URL is already assigned to a different source: {normalized.url}"
+            )
+        for field, value in values.items():
+            setattr(row, field, value)
 
     if complete_snapshot:
         seen_urls = {job.url for job in snapshot}
         for row in existing.values():
-            if row.url not in seen_urls:
+            if row.source == source and row.url not in seen_urls:
                 row.is_active = False
 
     db.flush()

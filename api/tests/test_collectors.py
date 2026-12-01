@@ -134,11 +134,14 @@ class FakeResult:
 class FakeSession:
     def __init__(self, jobs: list[Job]) -> None:
         self.jobs = jobs
+        self.statements: list[object] = []
 
-    def scalars(self, _statement: object) -> FakeResult:
+    def scalars(self, statement: object) -> FakeResult:
+        self.statements.append(statement)
         return FakeResult(self.jobs)
 
-    def scalar(self, _statement: object) -> None:
+    def scalar(self, statement: object) -> None:
+        self.statements.append(statement)
         return None
 
     def add(self, job: Job) -> None:
@@ -186,6 +189,10 @@ def test_sync_dedupes_urls_persists_raw_payload_and_deactivates_missing_jobs() -
     assert still_live.raw_payload == {"id": "new-id"}
     assert still_live.is_active is True
     assert disappeared.is_active is False
+    assert len(session.statements) == 1
+    statement = str(session.statements[0])
+    assert "jobs.description" not in statement
+    assert "jobs.raw_payload" not in statement
 
 
 def test_snapshot_dedupes_repeated_url() -> None:
@@ -355,6 +362,7 @@ def test_sync_board_jobs_matches_apply_url_and_only_deactivates_complete_snapsho
             self.responses = [[company], [still_live, disappeared]]
 
         def scalars(self, _statement: object) -> FakeResult:
+            self.statements.append(_statement)
             return FakeResult(self.responses.pop(0))
 
     session = BoardSession()
@@ -374,6 +382,10 @@ def test_sync_board_jobs_matches_apply_url_and_only_deactivates_complete_snapsho
     assert still_live.company_id == company.id
     assert still_live.is_active is True
     assert disappeared.is_active is True
+    assert len(session.statements) == 2
+    job_lookup = str(session.statements[1])
+    assert "jobs.description" not in job_lookup
+    assert "jobs.raw_payload" not in job_lookup
 
     session = BoardSession()
     sync_board_jobs(session, "remotiko", [normalized], complete_snapshot=True)
