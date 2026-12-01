@@ -18,7 +18,7 @@ const experienceOptions = [
 ];
 
 const blankProfile: Profile = {
-  skills: [], target_roles: [], seniority: null, country: null, timezones: [], work_authorizations: [],
+  skills: [], target_roles: [], seniority: null, years_experience: null, country: null, timezones: [], work_authorizations: [],
   allowed_seniority: [], custom_title_keywords: [], full_name: null, headline: null, summary: null, projects: [],
 };
 
@@ -168,6 +168,9 @@ export default function Onboarding() {
               <option value="">Choose one</option>
               {experienceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
+          </label>
+          <label className="field-label">Years of relevant experience
+            <input type="number" min={0} max={80} step={1} value={profile.years_experience ?? ''} onChange={(event) => setProfile({ ...profile, years_experience: event.target.value === '' ? null : Number(event.target.value) })} />
           </label>
           <fieldset className="checkbox-row">
             <legend>Also show jobs with these words in the title</legend>

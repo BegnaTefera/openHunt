@@ -110,6 +110,7 @@ export type Profile = {
   skills: string[];
   target_roles: string[];
   seniority: string | null;
+  years_experience?: number | null;
   country: string | null;
   timezones: string[];
   work_authorizations: string[];

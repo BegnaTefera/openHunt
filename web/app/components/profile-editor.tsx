@@ -24,6 +24,7 @@ const emptyProfile: Profile = {
   skills: [],
   target_roles: [],
   seniority: null,
+  years_experience: null,
   country: null,
   timezones: [],
   work_authorizations: [],
@@ -112,6 +113,8 @@ export default function ProfileEditor() {
         />
         <label>Preferred seniority <input value={profile.seniority ?? ''} onChange={(event) => setProfile({ ...profile, seniority: event.target.value || null })} placeholder="Mid-level" /></label>
         <div className="form-section-heading"><h2>Eligibility</h2><p>Only explicitly stated restrictions are compared. Leave a field empty if you don’t want it checked.</p></div>
+        <label>Your years of relevant experience <input type="number" min={0} max={80} step={1} value={profile.years_experience ?? ''} onChange={(event) => setProfile({ ...profile, years_experience: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+        <p className="muted small-note">Jobs with an explicit minimum above this number will be marked not eligible. Leave blank if you don’t want years checked.</p>
         <label>Your country <input value={profile.country ?? ''} onChange={(event) => setProfile({ ...profile, country: event.target.value || null })} placeholder="e.g. Kenya" /></label>
         <label>Your timezones <ListField value={profile.timezones} onChange={(value) => setProfile({ ...profile, timezones: value })} placeholder="EAT, UTC+3" /></label>
         <label>Work authorizations <ListField value={profile.work_authorizations} onChange={(value) => setProfile({ ...profile, work_authorizations: value })} placeholder="Kenya, United Kingdom" /></label>
