@@ -28,10 +28,14 @@ _LANGUAGES = (
     r"node(?:\.?js)?|elixir|salesforce|wordpress|shopify|sap|laravel|django|rails|react|angular|vue"
 )
 _AI_TERM = (
-    r"(?:ai|ml|machine learning|deep learning|nlp|llm|computer vision|generative ai|genai|"
-    r"data science)"
+    r"(?:ai|artificial intelligence|ml|machine learning|deep learning|nlp|llm|computer vision|"
+    r"generative ai|genai|rlhf|data science)"
 )
-_PERSON = r"(?:engineer|developer|scientist|researcher|architect|specialist|lead)"
+_PERSON = (
+    r"(?:engineer|developer|scientist|researcher|architect|specialist|lead|trainer|evaluator|"
+    r"tester|rater|annotator|labeler|auditor|reviewer|moderator|validator|red teamer|"
+    r"quality analyst|test analyst|data curator)"
+)
 
 ROLE_FAMILIES: tuple[RoleFamily, ...] = (
     RoleFamily(
@@ -98,8 +102,18 @@ ROLE_FAMILIES: tuple[RoleFamily, ...] = (
             rf"\b(?:engineer|scientist|researcher)\b[\w\s/,&-]{{0,15}}?\b{_AI_TERM}\b",
             r"\bapplied scientist\b", r"\bresearch (?:scientist|engineer)\b", r"\bmlops\b",
             r"\bprompt engineer",
+            r"\bdata (?:annotator|labeler|labeling specialist|annotation specialist)\b",
         ),
-        ("machine learning engineer", "ai engineer"),
+        (
+            "machine learning engineer",
+            "ai engineer",
+            "ai trainer",
+            "ai evaluator",
+            "llm evaluator",
+            "ai data annotator",
+            "ai tester",
+            "ai red teamer",
+        ),
     ),
     RoleFamily(
         "qa", "QA and testing",

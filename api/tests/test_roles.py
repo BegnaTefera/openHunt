@@ -27,6 +27,12 @@ from app.services.roles import (
         ("Data Analyst", "data"),
         ("Machine Learning Engineer", "ml-ai"),
         ("AI Engineer", "ml-ai"),
+        ("AI Trainer", "ml-ai"),
+        ("LLM Evaluator", "ml-ai"),
+        ("AI Data Annotator", "ml-ai"),
+        ("AI Quality Analyst", "ml-ai"),
+        ("AI Red Teamer", "ml-ai"),
+        ("Data Annotator", "ml-ai"),
         ("Senior Product Designer", "design"),
         ("Technical Program Manager", "product"),
         ("QA Automation Engineer", "qa"),
@@ -80,5 +86,15 @@ def test_split_role_values_separates_keys_from_free_text() -> None:
 
 def test_search_phrases_and_catalog() -> None:
     assert search_phrases_for(["backend"]) == ["backend engineer", "backend developer"]
+    assert search_phrases_for(["ml-ai"]) == [
+        "machine learning engineer",
+        "ai engineer",
+        "ai trainer",
+        "ai evaluator",
+        "llm evaluator",
+        "ai data annotator",
+        "ai tester",
+        "ai red teamer",
+    ]
     assert len(search_phrases_for([])) > 20
     assert [item["key"] for item in catalog()] == list(ALL_FAMILY_KEYS)
